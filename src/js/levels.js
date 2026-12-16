@@ -37,7 +37,7 @@ import { MI } from "./namespace.js";
       id: 'l2',
       name: '2 · Encendé la vela',
       goal: { kind: 'lit', text: 'Encendé la vela del rincón derecho.' },
-      hint: 'Una linterna necesita apuntar y encenderse con un clic durante la simulación. El láser necesita un enchufe cerca.',
+      hint: 'La linterna se enciende cuando algo pesa encima; también podés usar un láser y alimentarlo con un enchufe cercano.',
       palette: ['linterna', 'lupa', 'laser', 'espejo', 'enchufe', 'interruptor', 'muroLadrillo', 'plataforma', 'caja', 'boton', 'temporizador'],
       spawn: [
         { type: 'vela', x: 28, y: 1.25 },
@@ -59,22 +59,25 @@ import { MI } from "./namespace.js";
         { type: 'mel', x: 2.4, y: 5.03, dir: 1 },
         { type: 'casa', x: 29.4, y: 6.15 }
       ]
-    },
-    {
-      id: 'l4',
-      name: '4 · Taller libre',
-      goal: { kind: 'none', text: 'Modo libre: construí lo que quieras y probalo.' },
-      hint: 'Sin objetivo. Inventario ilimitado, gravedad y capricho.',
-      palette: ['@bolas', '@estructuras', '@mecanismos', '@cuerdas', '@electrico', '@fluidos', '@aire', '@luz', '@herramientas', '@varios', '@vida'],
-      spawn: [
-        { type: 'plataforma', x: 9, y: 9, w: 6, h: 0.5 },
-        { type: 'boliche', x: 8, y: 10.8 },
-        { type: 'plataforma', x: 22, y: 1.05, w: 4, h: 0.5 },
-        { type: 'balancin', x: 22, y: 1.5 },
-        { type: 'basket', x: 21.4, y: 2.9 }
-      ]
     }
   ];
+
+  /** Taller libre: sin objetivo y con todo el inventario disponible. */
+  /** @type {Level} */
+  const FREE_LEVEL = {
+    id: 'free',
+    name: 'Taller libre',
+    goal: { kind: 'none', text: 'Modo libre: construí lo que quieras y probalo.' },
+    hint: 'Sin objetivo. Inventario completo, gravedad y capricho.',
+    palette: ['@bolas', '@estructuras', '@mecanismos', '@cuerdas', '@electrico', '@fluidos', '@aire', '@luz', '@herramientas', '@varios', '@vida'],
+    spawn: [
+      { type: 'plataforma', x: 9, y: 9, w: 6, h: 0.5 },
+      { type: 'boliche', x: 8, y: 10.8 },
+      { type: 'plataforma', x: 22, y: 1.05, w: 4, h: 0.5 },
+      { type: 'balancin', x: 22, y: 1.5 },
+      { type: 'basket', x: 21.4, y: 2.9 }
+    ]
+  };
 
   const ALL = Object.keys(MI.PARTS);
 
@@ -95,6 +98,7 @@ import { MI } from "./namespace.js";
   }
 
   MI.LEVELS = LEVELS;
+  MI.FREE_LEVEL = FREE_LEVEL;
   MI.expandPalette = expand;
 
-export { LEVELS, expand };
+export { LEVELS, FREE_LEVEL, expand };

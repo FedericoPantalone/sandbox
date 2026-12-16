@@ -1219,6 +1219,32 @@ import { TAU, CATS, COL, DEFS } from "./definitions.js";
     ctx.fillStyle = pressed ? '#c9d4de' : '#e8edf3'; ctx.fillRect(-0.9, pressed ? 0.0 : 0.02, 1.8, 0.14);
     circ(ctx, 0, -0.08, 0.06, pressed ? '#5fd3a8' : '#ff6b6b');
   }
+  function drawGatillo(ctx, p, on, pulled) {
+    const body = shade(ctx, 0, 0.6, 0, -0.6, '#405165', '#26323f');
+    rr(ctx, 1.3, 1.1, 0.16); ctx.fillStyle = body; ctx.fill();
+    ctx.strokeStyle = OUT; ctx.lineWidth = 0.045; ctx.stroke();
+    /* anilla de amarre a la izquierda */
+    ctx.strokeStyle = '#c9d4de'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(-0.5, 0, 0.13, 0, TAU); ctx.stroke();
+    circ(ctx, -0.5, 0, 0.06, '#26313e');
+    /* palanca interna */
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = on ? '#ffd166' : '#9fb0c2'; ctx.lineWidth = 0.09;
+    ctx.beginPath(); ctx.moveTo(-0.28, -0.14); ctx.lineTo(0.08, pulled ? 0.22 : 0.02); ctx.stroke();
+    ctx.restore();
+    circ(ctx, 0.08, pulled ? 0.22 : 0.02, 0.075, on ? '#ffb547' : '#d7e2ee', OUT, 0.025);
+    /* lado activador (+X): flecha naranja */
+    const side = shade(ctx, 0.36, 0.3, 0.66, -0.3, on ? '#fff0b8' : '#ffc163', on ? '#ffb547' : '#c47b1f');
+    ctx.fillStyle = side;
+    ctx.beginPath(); ctx.moveTo(0.36, -0.34); ctx.lineTo(0.66, 0); ctx.lineTo(0.36, 0.34); ctx.lineTo(0.46, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,40,5,.8)'; ctx.lineWidth = 0.035; ctx.stroke();
+    /* franja de advertencia */
+    ctx.fillStyle = on ? '#ffe08a' : 'rgba(255,181,71,.78)';
+    for (let i = 0; i < 3; i++) ctx.fillRect(-0.34 + i * 0.2, 0.3, 0.12, 0.08);
+    if (on) {
+      ctx.save(); ctx.globalAlpha = 0.4; ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 0.06;
+      ctx.beginPath(); ctx.arc(0.2, 0, 0.62, -0.7, 0.7); ctx.stroke(); ctx.restore();
+    }
+  }
   function drawAntigrav(ctx, p, t) {
     plate(ctx, p.w, p.h, '#2c4a5e', '#4aa3c7');
     ctx.fillStyle = 'rgba(120,220,255,.55)';
@@ -1528,7 +1554,8 @@ import { TAU, CATS, COL, DEFS } from "./definitions.js";
   }
 
   function drawMonkey2(ctx, p, spin, on) {
-    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const dir = p.dir >= 0 ? 1 : -1;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.scale(dir, 1);
     [-0.62, 0.62].forEach(x => {
       circ(ctx, x, -0.4, 0.42, null, '#222c3a', 0.09);
       circ(ctx, x, -0.4, 0.42, null, '#c9d4de', 0.04);
@@ -1563,7 +1590,7 @@ import { TAU, CATS, COL, DEFS } from "./definitions.js";
     eyeDraw(ctx, 0.17, 0.95, 0.045, 1, false);
     ctx.strokeStyle = '#6a3a1c'; ctx.lineWidth = 0.03;
     ctx.beginPath(); ctx.arc(0.11, 0.82, 0.06, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
-    led(ctx, 0.9, 0.7, on);
+    led(ctx, 0.9, 0.7, p.body ? !!p.npcMoving : on);
     ctx.restore();
   }
 
@@ -1723,6 +1750,7 @@ import { TAU, CATS, COL, DEFS } from "./definitions.js";
       case 'boton': return drawButton(ctx, p, st.pressed);
       case 'temporizador': return drawTimer(ctx, p, t, st.timerOn);
       case 'iman': return drawMagnet(ctx, p, st.on, t);
+      case 'gatillo': return drawGatillo(ctx, p, st.on, st.pulled || st.latch > 0);
       case 'canon': return drawCannon(ctx, p, st.on, st.recoil || 0);
       case 'dispensador': return drawDispenser(ctx, p, st.on, st.ammo);
       case 'pendulo': return drawPendulo(ctx, p);

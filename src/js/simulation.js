@@ -159,8 +159,11 @@ import { Sound } from "./audio.js";
       if (k === 'q') { this.rotateSelected(e.shiftKey ? -1 : -15); e.preventDefault(); }
       if (k === 'delete' || k === 'backspace') { this.deleteSelected(); e.preventDefault(); }
       if (k === 'escape') { this.pending = null; this.select(null); this.emit(); }
-      if (k === ' ') { this.running ? this.pause() : this.start(); e.preventDefault(); }
-      if (k === 'p') { this.running ? this.pause() : this.start(); }
+      if (k === ' ') {
+        if (this.running || this.finished) this.stop();
+        else this.start();
+        e.preventDefault();
+      }
       if (k === '.' || k === 'n') { this.stepOnce(); e.preventDefault(); }
       if (k === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey) { this.undo(); e.preventDefault(); }
       if ((k === 'y' || (k === 'z' && e.shiftKey)) && (e.ctrlKey || e.metaKey)) { this.redo(); e.preventDefault(); }
@@ -229,6 +232,7 @@ import { Sound } from "./audio.js";
         const od = o && o.def;
         if (q.def.bell && q.def.noisy && rel > 1.2) this.noise(q.x, q.y, 10);
         if (q.def.scissors && rel > 2) this.snip(q);
+        if (q.def.glove && rel > 1.2) this.punch(q);
         if (q.def.banana && od && od.npc && !(o.state.stun > 0)) {
           o.state.stun = 1.3; o.body.setLinearVelocity(Vec2((o.dir || 1) * 5, 6));
           this.spark(q.x, q.y + 0.3, '#ffd93d', 6, 0.8); Sound.tone(300, 0.25, 'sine', 0.08, 700);
@@ -327,7 +331,7 @@ import { Sound } from "./audio.js";
       uid: this.uid++,
       type, def, w, h, body,
       state: {
-        on: !!def.alwaysOn || !!def.emitOn,
+        on: !!def.alwaysOn,
         lit: !!def.torch,
         hit: false,
         hot: false,
@@ -340,7 +344,7 @@ import { Sound } from "./audio.js";
         glow: false,
         ammo: def.ammo || 0,
         cool: 0, flash: 0, ring: 0, recoil: 0, phase: 0,
-        pressed: false, timerOn: false, thrust: 0, wasOn: false, spent: false,
+        pressed: false, timerOn: false, thrust: 0, wasOn: false, spent: false, pulled: false, wasPressed: false, latch: 0,
         snip: 0, punch: 0, melt: 0, life: 0, stun: 0, scare: 0, chomp: 0, fly: false, lt: 0, arc: 0
       },
       colorHex: opts.color || '#ff5a5a',
@@ -434,7 +438,7 @@ import { Sound } from "./audio.js";
 
   Sim.prototype.undo = function () {
     if (this.undoStack.length < 2) return;
-    this.pause();
+    this.stop();
     this.redoStack.push(this.undoStack.pop());
     this.restore(this.undoStack[this.undoStack.length - 1]);
     Sound.click();
@@ -442,7 +446,7 @@ import { Sound } from "./audio.js";
 
   Sim.prototype.redo = function () {
     if (!this.redoStack.length) return;
-    this.pause();
+    this.stop();
     const next = this.redoStack.pop();
     this.undoStack.push(next);
     this.restore(next);
@@ -463,12 +467,23 @@ import { Sound } from "./audio.js";
     this.emit();
   };
 
-  Sim.prototype.pause = function () {
-    if (this.running) {
-      this.running = false;
-      this.emit();
-    }
+  /**
+   * Detiene la simulación y vuelve al estado previo a "Jugar",
+   * conservando las piezas colocadas por el jugador.
+   * @returns {void}
+   */
+  Sim.prototype.stop = function () {
+    const snap = this.runSnapshot || JSON.stringify(this.serialize());
+    this.finished = false;
+    this.running = false;
+    this.runSnapshot = null;
+    this.restore(snap);
+    this.note = this.level ? (this.level.hint || '') : '';
+    Sound.click();
+    if (this.onStop) this.onStop();
   };
+
+  Sim.prototype.reset = function () { this.stop(); };
 
   Sim.prototype.stepOnce = function () {
     if (this.finished) return;
@@ -478,19 +493,6 @@ import { Sound } from "./audio.js";
       this.running = false;
       this.emit();
     }
-  };
-
-  Sim.prototype.reset = function () {
-    const snap = this.runSnapshot || JSON.stringify(this.serialize());
-    this.finished = false;
-    this.running = false;
-    this.restore(snap);
-    this.note = this.level ? (this.level.hint || '') : '';
-    Sound.click();
-  };
-
-  Sim.prototype.reloadLevel = function () {
-    if (this.level) this.loadLevel(this.level);
   };
 
   Sim.prototype.select = function (p) {
@@ -536,7 +538,8 @@ import { Sound } from "./audio.js";
     }
     if (this.pending) {
       if (pt.x > 0 && pt.x < W && pt.y > 0 && pt.y < H) {
-        if (this.running) this.pause();
+        /* elegir una pieza durante la simulación y colocarla detiene el intento */
+        if (this.running) this.stop();
         const pdef = MI.PARTS[this.pending];
         if (pdef.link) {
           if (!this.ropeStart) { this.ropeStart = { x: pt.x, y: pt.y }; Sound.click(); this.emit(); return; }
@@ -556,22 +559,10 @@ import { Sound } from "./audio.js";
       this.emit();
       return;
     }
+    /* Durante la simulación el tablero no responde a clics:
+       todo se activa por electricidad, presión, fuego o cuerda. */
+    if (this.running) return;
     const hit = this.partAt(pt.x, pt.y);
-    if (this.running) {
-      if (hit && hit.def.toggle) {
-        hit.state.on = !hit.state.on;
-        Sound.toggle();
-        this.emit();
-      } else if (hit && hit.def.cannon) this.fire(hit);
-      else if (hit && hit.def.rocket) this.igniteRocket(hit, 0.5);
-      else if (hit && hit.def.honk) this.honk(hit);
-      else if (hit && hit.def.clickOn) { hit.state.on = !hit.state.on; Sound.toggle(); }
-      else if (hit && hit.def.cutter) this.snip(hit);
-      else if (hit && hit.def.gravsw) this.flipGravity(hit);
-      else if (hit && hit.def.glove) this.punch(hit);
-      else if (hit && hit.def.gift) this.openGift(hit);
-      return;
-    }
     this.select(hit);
     if (hit) {
       this.drag = { part: hit, ox: pt.x - hit.x, oy: pt.y - hit.y, moved: false };
@@ -616,7 +607,7 @@ import { Sound } from "./audio.js";
   };
 
   Sim.prototype.clearPlayerParts = function () {
-    if (this.running) this.pause();
+    if (this.running) this.stop();
     const keep = this.level && this.level.spawn ? this.level.spawn.length : 0;
     while (this.parts.length > keep) this.removePart(this.parts[this.parts.length - 1]);
     this.pushHistory();
@@ -760,6 +751,20 @@ import { Sound } from "./audio.js";
       }
       if (p.def.timer) p.state.timerOn = (this.time % 4) >= 2.4;
       if (p.def.solar && this.parts.some(q => q.def.bulb && q.state.on && dist(q, p) < 5)) p.state.hit = true;
+      /* la linterna se enciende mientras una pieza dinámica la presiona desde arriba */
+      if (p.def.flash) {
+        let down = false;
+        for (let ce = p.body.getContactList(); ce; ce = ce.next) {
+          if (!ce.contact.isTouching() || !ce.other || !ce.other.isDynamic() || ce.other.getMass() <= 0.15) continue;
+          const wm = ce.contact.getWorldManifold(null), pt = wm && wm.points && wm.points[0];
+          if (!pt) continue;
+          const lp = p.body.getLocalPoint(Vec2(pt.x, pt.y));
+          if (lp.y > p.h / 2 - 0.28 && Math.abs(lp.x) < p.w / 2 + 0.3) { down = true; break; }
+        }
+        if (down) { if (!p.state.on) Sound.toggle(); p.state.press = 0.25; }
+        const lit = down || p.state.press > 0.04;
+        if (lit !== p.state.on) p.state.on = lit;
+      }
     }
   };
 
@@ -1167,23 +1172,28 @@ import { Sound } from "./audio.js";
       const d = p.def, st = p.state;
       if (st.snip > 0) st.snip -= dt;
       if (st.press > 0) st.press -= dt;
-      if (d.emit && st.on && st.ammo > 0) {
-        st.acc = (st.acc || 0) + dt * d.rate;
-        while (st.acc >= 1 && st.ammo > 0) {
-          st.acc -= 1;
-          const sa = Math.sin(p.angle), ca = Math.cos(p.angle), lat = (Math.random() - 0.5) * 0.35;
-          const ox = p.x + sa * (p.h / 2 + 0.15) + ca * lat, oy = p.y - ca * (p.h / 2 + 0.15) + sa * lat;
-          const sp = d.emit === 'water' ? 2.5 : 1.2;
-          if (!this.spawnGrain(d.emit, ox, oy, sa * sp + (Math.random() - 0.5) * 0.4, -ca * sp)) break;
-          st.ammo--;
+      if (d.emit) {
+        st.on = !!st.pressed;
+        if (st.on && st.ammo > 0) {
+          st.acc = (st.acc || 0) + dt * d.rate;
+          while (st.acc >= 1 && st.ammo > 0) {
+            st.acc -= 1;
+            const sa = Math.sin(p.angle), ca = Math.cos(p.angle), lat = (Math.random() - 0.5) * 0.35;
+            const ox = p.x + sa * (p.h / 2 + 0.15) + ca * lat, oy = p.y - ca * (p.h / 2 + 0.15) + sa * lat;
+            const sp = d.emit === 'water' ? 2.5 : 1.2;
+            if (!this.spawnGrain(d.emit, ox, oy, sa * sp + (Math.random() - 0.5) * 0.4, -ca * sp)) break;
+            st.ammo--;
+          }
         }
+      }
+      if (d.honk) {
+        if (st.pressed && !st.wasPressed) this.honk(p);
+        st.wasPressed = st.pressed;
       }
       if (d.match && st.lit) { st.lt += dt; if (st.lt > 6) st.lit = false; }
       if (d.meltable && st.melt > 0 && !st.hot) st.melt = Math.max(0, st.melt - dt * 0.02);
 
       if (d.glove) {
-        if (st.on && !st.wasOn) this.punch(p);
-        st.wasOn = st.on;
         let off = 0;
         if (st.punch > 0) {
           st.punch -= dt;
@@ -1225,24 +1235,6 @@ import { Sound } from "./audio.js";
             this.beams.push({ a: { x: p.x, y: p.y + 0.7 }, b: { x: tg.x, y: tg.y }, color: '#9ad0ff' });
             this.heatIgnite(tg, { fire: true, dt: 0.3 });
             Sound.tone(900 + Math.random() * 600, 0.05, 'sawtooth', 0.05);
-          }
-        }
-      }
-
-      if (d.portal) {
-        const pts = this.parts.filter(q => q.def.portal);
-        p.portalIdx = pts.indexOf(p);
-        for (const b of this.parts.slice()) {
-          if (b === p || !b.alive || !isDyn(b) || b.anchorBody) continue;
-          if ((b.tpCd || 0) > this.time) continue;
-          if (dist(b, p) < d.r * 0.8) {
-            const tg = pts.length > 1 ? pts[(p.portalIdx + 1) % pts.length] : null;
-            if (tg) {
-              b.body.setTransform(Vec2(tg.x, tg.y), b.body.getAngle());
-              b.tpCd = this.time + 0.7;
-              this.spark(p.x, p.y, '#8aa0ff', 8, 1); this.spark(tg.x, tg.y, '#8aa0ff', 8, 1);
-              Sound.tone(700, 0.15, 'sine', 0.07, 1400);
-            } else { this.spark(p.x, p.y, '#8aa0ff', 10, 1); this.removePart(b); }
           }
         }
       }
@@ -1303,14 +1295,115 @@ import { Sound } from "./audio.js";
     }
   };
 
+  /* ---------- gatillo atado: se activa tirando de una soga hacia su lado ---------- */
+  /**
+   * Comprueba si una pieza con `tether` está siendo tirada por una soga atada
+   * a otro cuerpo en movimiento, en la dirección de su lado activador (+X local).
+   * @param {Object} p - Pieza con la bandera `tether`.
+   * @returns {boolean} `true` si la soga tira hacia el lado activador.
+   */
+  Sim.prototype.tetherPulled = function (p) {
+    const ang = p.body.getAngle(), ux = Math.cos(ang), uy = Math.sin(ang);
+    for (const l of this.parts) {
+      if (!l.alive || !l.def.link) continue;
+      const L = l.link;
+      if (L.kind !== 'rope' && L.kind !== 'bungee') continue;
+      let end = null, other = null;
+      if (L.a.part === p) { end = L.a; other = L.b; }
+      else if (L.b.part === p) { end = L.b; other = L.a; }
+      else continue;
+      const q = other.part;
+      if (!q || !q.alive || !q.body) continue; /* el otro extremo debe ser un cuerpo móvil */
+      const qt = q.body.getType();
+      if (qt !== 'dynamic' && qt !== 'kinematic') continue; /* atado a algo fijo: no hace nada */
+      const ep = this.endPos(end), eo = this.endPos(other);
+      const dx = eo.x - ep.x, dy = eo.y - ep.y, dd = Math.hypot(dx, dy);
+      if (dd < 0.05) continue;
+      const nx = dx / dd, ny = dy / dd;
+      if (nx * ux + ny * uy < 0.3) continue; /* la soga debe salir por el lado activador */
+      const rest = L.len || dd;
+      if (dd < rest * 0.9) continue; /* la soga tiene que estar tensa */
+      /* el otro extremo tiene que estar moviéndose (una cuerda tensa no deja
+         que su extremo se aleje, así que se mide la velocidad del punto atado) */
+      const v = q.body.getLinearVelocityFromWorldPoint(Vec2(eo.x, eo.y));
+      if (Math.hypot(v.x, v.y) < 0.25) continue;
+      return true;
+    }
+    return false;
+  };
+
+  /**
+   * Actualiza los mecanismos activados por gatillo atado: el gatillo (fuente
+   * momentánea), el enchufe con interruptor, el control remoto y el inversor
+   * de gravedad.
+   * @param {number} dt - Delta de tiempo en segundos.
+   * @returns {void}
+   */
+  Sim.prototype.updateTether = function (dt) {
+    for (const p of this.parts) {
+      if (!p.alive || !p.def.tether) continue;
+      const d = p.def, st = p.state;
+      if (st.latch > 0) st.latch = Math.max(0, st.latch - dt);
+      const pulled = this.tetherPulled(p);
+      if (d.tetherSource) {
+        if (pulled) {
+          if (!st.on) Sound.toggle();
+          st.latch = 0.3;
+        }
+        st.on = st.latch > 0;
+      } else if (d.tetherToggle) {
+        if (pulled && !st.pulled) { st.on = !st.on; Sound.toggle(); }
+      } else if (d.tetherFlip) {
+        if (pulled && !st.pulled) this.flipGravity(p);
+      }
+      st.pulled = pulled;
+    }
+  };
+
+  /* ---------- portales: cadena cíclica sin bloqueo por tiempo ---------- */
+  /**
+   * Teletransporta cuerpos dinámicos que tocan un portal al siguiente portal
+   * de la cadena. Un cuerpo que acaba de salir de un portal lo ignora hasta
+   * salir de su radio, de modo que puede volver a entrar y encadenar vueltas.
+   * @returns {void}
+   */
+  Sim.prototype.updatePortals = function () {
+    const pts = this.parts.filter(q => q.def.portal && q.alive);
+    if (!pts.length) return;
+    pts.forEach((q, i) => { q.portalIdx = i; });
+    for (const b of this.parts.slice()) {
+      if (!b.alive || !isDyn(b) || b.def.portal || b.anchorBody) continue;
+      let hit = null;
+      for (const q of pts) if (dist(b, q) < q.def.r * 0.8) { hit = q; break; }
+      if (!hit) { b.tpExit = null; continue; } /* fuera de todos: queda armado de nuevo */
+      if (b.tpExit === hit) continue; /* todavía saliendo de este portal */
+      const tg = pts.length > 1 ? pts[(pts.indexOf(hit) + 1) % pts.length] : null;
+      if (tg) {
+        b.body.setTransform(Vec2(tg.x, tg.y), b.body.getAngle());
+        b.tpExit = tg;
+        this.spark(hit.x, hit.y, '#8aa0ff', 8, 1); this.spark(tg.x, tg.y, '#8aa0ff', 8, 1);
+        Sound.tone(700, 0.15, 'sine', 0.07, 1400);
+      } else {
+        this.spark(hit.x, hit.y, '#8aa0ff', 10, 1);
+        this.removePart(b);
+      }
+    }
+  };
+
   /* ===================== Sandbox: partículas, cuerdas, elástico ===================== */
-  const MAX_GRAINS = 900;
+  const MAX_GRAINS = 1400;
 
   Sim.prototype.spawnGrain = function (kind, x, y, vx, vy) {
     if (this.grains.length >= MAX_GRAINS) return null;
-    const water = kind === 'water', r = water ? 0.13 : 0.11;
-    const b = this.world.createBody({ type: 'dynamic', position: Vec2(x, y), linearDamping: water ? 0.3 : 0.12, angularDamping: water ? 4 : 1.2 });
-    b.createFixture(pl.Circle(r), { density: water ? 1.0 : 1.6, friction: water ? 0.0 : 0.8, restitution: water ? 0.0 : 0.03 });
+    const water = kind === 'water', r = water ? 0.08 : 0.075;
+    const b = this.world.createBody({
+      type: 'dynamic',
+      position: Vec2(x, y),
+      gravityScale: water ? 1 : 1.25,
+      linearDamping: water ? 0.3 : 0.05,
+      angularDamping: water ? 4 : 1.2
+    });
+    b.createFixture(pl.Circle(r), { density: water ? 1.0 : 1.7, friction: water ? 0.0 : 0.7, restitution: 0 });
     b.setUserData({ particle: true, kind: kind });
     b.setLinearVelocity(Vec2(vx || 0, vy || 0));
     const g = { b: b, kind: kind, r: r, c: (Math.random() * 3) | 0, x: x, y: y };
@@ -1327,6 +1420,12 @@ import { Sound } from "./audio.js";
     }
   };
 
+  /**
+   * Actualiza los granos de arena y gotas de agua: viscosidad, flotación,
+   * apagado de llamas y decantación de la arena hacia abajo.
+   * @param {number} dt - Delta de tiempo en segundos.
+   * @returns {void}
+   */
   Sim.prototype.updateGrains = function (dt) {
     const gs = this.grains;
     if (!gs.length) return;
@@ -1334,7 +1433,7 @@ import { Sound } from "./audio.js";
       const p = gs[i].b.getPosition();
       if (p.y < -3 || p.x < -2 || p.x > W + 2 || p.y > 25) { this.world.destroyBody(gs[i].b); gs.splice(i, 1); }
     }
-    const C = 0.5, grid = new Map(), water = [];
+    const C = 0.35, grid = new Map(), water = [];
     for (const g of gs) {
       if (g.kind !== 'water') continue;
       const p = g.b.getPosition(); g.x = p.x; g.y = p.y;
@@ -1342,62 +1441,77 @@ import { Sound } from "./audio.js";
       const k = Math.floor(p.x / C) * 1000 + Math.floor(p.y / C);
       const cell = grid.get(k); if (cell) cell.push(g); else grid.set(k, [g]);
     }
-    /* viscosidad: el agua tiende a moverse en bloque */
-    for (const g of water) {
-      const ix = Math.floor(g.x / C), iy = Math.floor(g.y / C);
-      let sx = 0, sy = 0, n = 0;
-      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-        const cell = grid.get((ix + dx) * 1000 + iy + dy);
-        if (!cell) continue;
-        for (const o of cell) {
-          if (o === g) continue;
-          if ((o.x - g.x) * (o.x - g.x) + (o.y - g.y) * (o.y - g.y) < 0.36) { const v = o.b.getLinearVelocity(); sx += v.x; sy += v.y; n++; }
+    if (water.length) {
+      /* viscosidad: el agua tiende a moverse en bloque */
+      for (const g of water) {
+        const ix = Math.floor(g.x / C), iy = Math.floor(g.y / C);
+        let sx = 0, sy = 0, n = 0;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          const cell = grid.get((ix + dx) * 1000 + iy + dy);
+          if (!cell) continue;
+          for (const o of cell) {
+            if (o === g) continue;
+            if ((o.x - g.x) * (o.x - g.x) + (o.y - g.y) * (o.y - g.y) < 0.22 * 0.22) { const v = o.b.getLinearVelocity(); sx += v.x; sy += v.y; n++; }
+          }
+        }
+        const v = g.b.getLinearVelocity();
+        let nx = v.x, ny = v.y;
+        if (n) { nx += (sx / n - v.x) * 0.08; ny += (sy / n - v.y) * 0.08; }
+        const sp = Math.hypot(nx, ny);
+        if (sp > 22) { nx *= 22 / sp; ny *= 22 / sp; }
+        if (n || sp > 22) g.b.setLinearVelocity(Vec2(nx, ny));
+      }
+      const countNear = (x, y, R) => {
+        let n = 0;
+        const rc = Math.ceil(R / C), ix = Math.floor(x / C), iy = Math.floor(y / C), R2 = R * R;
+        for (let dx = -rc; dx <= rc; dx++) for (let dy = -rc; dy <= rc; dy++) {
+          const cell = grid.get((ix + dx) * 1000 + iy + dy);
+          if (!cell) continue;
+          for (const o of cell) if ((o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) < R2) n++;
+        }
+        return n;
+      };
+      /* flotación y arrastre */
+      const grav = this.world.getGravity().y;
+      for (const b of this.parts) {
+        if (!b.alive || !isDyn(b) || b.def.composite) continue;
+        const circle = b.def.shape === 'circle';
+        const R = circle ? b.def.r : Math.max(b.w, b.h) * 0.5 * 0.85;
+        const n = countNear(b.x, b.y, R + 0.08);
+        if (!n) continue;
+        const f = Math.min(1, n / Math.max(1, (R / 0.08) * (R / 0.08) * 0.75));
+        const area = circle ? Math.PI * R * R : b.w * b.h;
+        b.body.applyForceToCenter(Vec2(0, -grav * area * f * 0.75), true);
+        const v = b.body.getLinearVelocity(), dmp = 1 - Math.min(0.08, f * 0.05);
+        b.body.setLinearVelocity(Vec2(v.x * dmp, v.y * dmp));
+        b.body.setAngularVelocity(b.body.getAngularVelocity() * (1 - f * 0.04));
+      }
+      /* el agua apaga llamas */
+      for (const p of this.parts) {
+        if (!p.alive) continue;
+        const fire = ((p.def.candle || p.def.torch) && p.state.lit) || p.state.burn > 0 || (p.def.lighter && p.state.on);
+        if (!fire) continue;
+        if (countNear(p.x, p.y + 0.3, 0.9)) {
+          if (p.def.candle || p.def.torch) p.state.lit = false;
+          if (p.def.lighter) p.state.on = false;
+          p.state.burn = 0;
+          this.spark(p.x, p.y + 0.5, '#cfe6f5', 6, 0.7);
         }
       }
-      const v = g.b.getLinearVelocity();
-      let nx = v.x, ny = v.y;
-      if (n) { nx += (sx / n - v.x) * 0.08; ny += (sy / n - v.y) * 0.08; }
-      const sp = Math.hypot(nx, ny);
-      if (sp > 22) { nx *= 22 / sp; ny *= 22 / sp; }
-      if (n || sp > 22) g.b.setLinearVelocity(Vec2(nx, ny));
     }
-    if (!water.length) return;
-    const countNear = (x, y, R) => {
-      let n = 0;
-      const rc = Math.ceil(R / C), ix = Math.floor(x / C), iy = Math.floor(y / C), R2 = R * R;
-      for (let dx = -rc; dx <= rc; dx++) for (let dy = -rc; dy <= rc; dy++) {
-        const cell = grid.get((ix + dx) * 1000 + iy + dy);
-        if (!cell) continue;
-        for (const o of cell) if ((o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) < R2) n++;
+    /* decantación de la arena: compacta hacia abajo y rompe puentes */
+    for (const g of gs) {
+      if (g.kind !== 'sand') continue;
+      const b = g.b, v = b.getLinearVelocity();
+      if (Math.hypot(v.x, v.y) > 4.5) continue;
+      let support = false;
+      for (let ce = b.getContactList(); ce; ce = ce.next) {
+        if (ce.contact.isTouching()) { support = true; break; }
       }
-      return n;
-    };
-    /* flotación y arrastre */
-    const grav = this.world.getGravity().y;
-    for (const b of this.parts) {
-      if (!b.alive || !isDyn(b) || b.def.composite) continue;
-      const circle = b.def.shape === 'circle';
-      const R = circle ? b.def.r : Math.max(b.w, b.h) * 0.5 * 0.85;
-      const n = countNear(b.x, b.y, R + 0.12);
-      if (!n) continue;
-      const f = Math.min(1, n / Math.max(1, (R / 0.13) * (R / 0.13) * 0.75));
-      const area = circle ? Math.PI * R * R : b.w * b.h;
-      b.body.applyForceToCenter(Vec2(0, -grav * area * f * 0.75), true);
-      const v = b.body.getLinearVelocity(), dmp = 1 - Math.min(0.08, f * 0.05);
-      b.body.setLinearVelocity(Vec2(v.x * dmp, v.y * dmp));
-      b.body.setAngularVelocity(b.body.getAngularVelocity() * (1 - f * 0.04));
-    }
-    /* el agua apaga llamas */
-    for (const p of this.parts) {
-      if (!p.alive) continue;
-      const fire = ((p.def.candle || p.def.torch) && p.state.lit) || p.state.burn > 0 || (p.def.lighter && p.state.on);
-      if (!fire) continue;
-      if (countNear(p.x, p.y + 0.3, 0.9)) {
-        if (p.def.candle || p.def.torch) p.state.lit = false;
-        if (p.def.lighter) p.state.on = false;
-        p.state.burn = 0;
-        this.spark(p.x, p.y + 0.5, '#cfe6f5', 6, 0.7);
-      }
+      if (!support) continue;
+      const m = b.getMass();
+      b.applyForceToCenter(Vec2((Math.random() - 0.5) * m * 1.4, -m * 7), true);
+      if (Math.abs(v.x) < 0.18) b.setLinearVelocity(Vec2(v.x + (Math.random() - 0.5) * 0.14, v.y));
     }
   };
 
@@ -1411,8 +1525,8 @@ import { Sound } from "./audio.js";
       let any = false;
       for (const g of gs) {
         if (g.kind !== 'sand' || g.c !== ci) continue;
-        const p = g.b.getPosition();
-        ctx.moveTo(p.x + g.r * 1.05, p.y); ctx.arc(p.x, p.y, g.r * 1.05, 0, TAU); any = true;
+        const p = g.b.getPosition(), rr = g.r * 0.75;
+        ctx.moveTo(p.x + rr, p.y); ctx.arc(p.x, p.y, rr, 0, TAU); any = true;
       }
       if (any) { ctx.fillStyle = cols[ci]; ctx.fill(); }
     }
@@ -1425,8 +1539,8 @@ import { Sound } from "./audio.js";
       }
       ctx.fillStyle = col; ctx.fill();
     };
-    pass(1.85, 'rgba(70,160,240,.45)');
-    pass(1.4, 'rgba(36,120,222,.82)');
+    pass(1.25, 'rgba(70,160,240,.45)');
+    pass(0.95, 'rgba(36,120,222,.82)');
     ctx.restore();
   };
 
@@ -1579,7 +1693,7 @@ import { Sound } from "./audio.js";
     const wm = c.getWorldManifold(null), pt = wm && wm.points && wm.points[0];
     if (!pt) return;
     const lp = q.body.getLocalPoint(Vec2(pt.x, pt.y));
-    if (lp.y > q.h / 2 - 0.25 && Math.abs(lp.x) < q.w / 2) {
+    if (lp.y > q.h / 2 - 0.25 && Math.abs(lp.x) < q.w / 2 + 0.3) {
       q.state.press = 0.25;
       if (!q.state.on) { q.state.on = true; Sound.toggle(); }
     }
@@ -1660,6 +1774,7 @@ import { Sound } from "./audio.js";
     });
     if (!this.linksReady) { this.ensureLinkJoints(); this.linksReady = true; }
     this.updateSensors();
+    this.updateTether(dt);
     this.resolveBeams(dt);
     this.resolvePower(dt);
     this.resolveFire(dt);
@@ -1668,6 +1783,7 @@ import { Sound } from "./audio.js";
     this.updateMachines(dt);
     this.updateNewMachines(dt);
     this.updateMore(dt);
+    this.updatePortals();
     this.springBungees();
     this.updateGrains(dt);
     this.updateNpcs(dt);
@@ -1687,7 +1803,8 @@ import { Sound } from "./audio.js";
       if (p.def.alwaysOn) list.push(p);
       else if (p.def.toggle && p.state.on && !p.def.flash) list.push(p);
       else if ((p.def.detector || p.def.solar) && p.state.hit) list.push(p);
-      else if (p.def.press && p.state.pressed) list.push(p);
+      else if (p.def.source && p.def.press && p.state.pressed) list.push(p);
+      else if (p.def.tetherSource && p.state.on) list.push(p);
       else if (p.def.timer && p.state.timerOn) list.push(p);
     }
     return list;
@@ -1987,13 +2104,6 @@ import { Sound } from "./audio.js";
     this.spark(c.x, c.y + 1, '#ffb547', 12);
   };
 
-  Sim.prototype.flashBeam = function (p, color) {
-    if (!p._beamT || this.time - p._beamT > 0.4) {
-      p._beamT = this.time;
-      this.spark(p.x, p.y, color || '#5fd3a8', 4);
-    }
-  };
-
   Sim.prototype.resolveFire = function (dt) {
     for (const p of this.parts) {
       if ((p.def.candle || p.def.torch) && p.state.lit) {
@@ -2158,6 +2268,24 @@ import { Sound } from "./audio.js";
           cheese.state.glow = true;
           this.win();
         }
+      } else if (p.type === 'mono') {
+        /* el monito cae por gravedad y pedalea en cuanto toca el suelo */
+        let grounded = false;
+        for (let ce = p.body.getContactList(); ce; ce = ce.next) {
+          if (!ce.contact.isTouching() || !ce.other) continue;
+          if (ce.other.getType() !== 'dynamic') { grounded = true; break; }
+        }
+        const v = p.body.getLinearVelocity();
+        if (grounded) {
+          if (p.x < 1.6) p.dir = 1; else if (p.x > W - 1.6) p.dir = -1;
+          const hit = this.raycast(p.x + p.dir * 1.15, p.y - 0.1, p.dir, 0, 0.75, p);
+          if (hit && hit.part) p.dir *= -1;
+          p.body.setLinearVelocity(Vec2(p.dir * 2.6, v.y));
+          p.state.spin += dt * 9 * p.dir;
+          p.npcMoving = true;
+        } else {
+          p.npcMoving = false;
+        }
       }
     }
   };
@@ -2165,6 +2293,7 @@ import { Sound } from "./audio.js";
   /* ----------------------------- metas ------------------------------- */
   Sim.prototype.updateGoals = function () {
     if (this.finished) return;
+    if (!this.level || !this.level.goal || this.level.goal.kind === 'none') return;
     if (this.checkGoal()) { this.win(); return; }
     for (const g of this.parts) {
       if (!g.def.bucket) continue;
@@ -2189,6 +2318,8 @@ import { Sound } from "./audio.js";
 
   Sim.prototype.win = function () {
     if (this.finished) return;
+    if (this.level && this.level.goal && this.level.goal.kind === 'none') return;
+    if (this.level && this.level.id === 'free') return;
     this.finished = true;
     this.running = false;
     this.shake = 0.3;
@@ -2278,10 +2409,15 @@ import { Sound } from "./audio.js";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, v.w, v.h);
     const bg = ctx.createLinearGradient(0, 0, 0, v.h);
-    bg.addColorStop(0, '#0b1119');
-    bg.addColorStop(0.6, '#101823');
-    bg.addColorStop(1, '#0a0f16');
+    bg.addColorStop(0, '#0c131d');
+    bg.addColorStop(0.55, '#111b28');
+    bg.addColorStop(1, '#0a1017');
     ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, v.w, v.h);
+    const bloom = ctx.createRadialGradient(v.w * 0.5, v.h * 0.08, 0, v.w * 0.5, v.h * 0.08, v.w * 0.72);
+    bloom.addColorStop(0, 'rgba(107,168,255,.08)');
+    bloom.addColorStop(1, 'rgba(107,168,255,0)');
+    ctx.fillStyle = bloom;
     ctx.fillRect(0, 0, v.w, v.h);
 
     const s = v.s;
@@ -2293,13 +2429,15 @@ import { Sound } from "./audio.js";
     /* rejilla */
     ctx.lineWidth = 0.02;
     for (let x = 1; x < W; x++) {
-      ctx.strokeStyle = x % 5 === 0 ? 'rgba(120,150,180,.13)' : 'rgba(120,150,180,.055)';
+      ctx.strokeStyle = x % 5 === 0 ? 'rgba(130,165,200,.16)' : 'rgba(120,150,180,.06)';
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
     }
     for (let y = 1; y < H; y++) {
-      ctx.strokeStyle = y % 5 === 0 ? 'rgba(120,150,180,.13)' : 'rgba(120,150,180,.055)';
+      ctx.strokeStyle = y % 5 === 0 ? 'rgba(130,165,200,.16)' : 'rgba(120,150,180,.06)';
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     }
+    ctx.fillStyle = 'rgba(150,185,220,.18)';
+    for (let x = 5; x < W; x += 5) for (let y = 5; y < H; y += 5) { ctx.beginPath(); ctx.arc(x, y, 0.045, 0, TAU); ctx.fill(); }
 
     /* suelo */
     const gg = ctx.createLinearGradient(0, FLOOR, 0, -2);
@@ -2354,6 +2492,42 @@ import { Sound } from "./audio.js";
       ctx.lineWidth = 0.05;
       ctx.strokeStyle = p.def.bucket ? 'rgba(255,181,71,.5)' : p.def.house ? 'rgba(255,181,71,.25)' : 'rgba(95,211,168,.45)';
       ctx.strokeRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+
+    /* haces tenues entre portales consecutivos */
+    const portals = this.parts.filter(q => q.alive && q.def.portal);
+    if (portals.length > 1) {
+      ctx.save();
+      ctx.lineWidth = 0.06;
+      ctx.setLineDash([0.35, 0.3]);
+      ctx.lineDashOffset = -this.time * 1.5;
+      for (let i = 0; i < portals.length; i++) {
+        const a = portals[i], b = portals[(i + 1) % portals.length];
+        const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+        grad.addColorStop(0, 'rgba(138,160,255,.38)');
+        grad.addColorStop(1, 'rgba(138,160,255,.08)');
+        ctx.strokeStyle = grad;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /* sombras de contacto sobre el suelo */
+    for (const p of this.parts) {
+      if (!p.alive || p.def.link || p.def.shape === 'sensor') continue;
+      const bottom = p.y - (p.def.r || (p.h || 1) / 2);
+      if (bottom < FLOOR - 0.15 || bottom > FLOOR + 1.4) continue;
+      const k = 1 - Math.min(1, Math.max(0, (bottom - FLOOR) / 1.4));
+      const rw = Math.max(0.55, (p.def.r || (p.w || 1) / 2) * 1.05);
+      ctx.save();
+      ctx.translate(p.x, FLOOR - 0.02);
+      ctx.scale(1, 0.22);
+      const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, rw);
+      sg.addColorStop(0, 'rgba(0,0,0,' + (0.34 * k).toFixed(3) + ')');
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(0, 0, rw, 0, TAU); ctx.fill();
       ctx.restore();
     }
 

@@ -14,11 +14,11 @@
       <div class="tagline">física de juguete · taller de inventos</div>
     </div>
     <nav class="levels" id="levelTabs" aria-label="Niveles"></nav>
+    <button id="btnFree" class="lv lv-free" title="Taller libre: todas las piezas, sin objetivo">🧰 Taller libre</button>
     <div class="tools">
       <button id="btnPlay" class="btn primary" title="Iniciar simulación (Espacio)">▶ Jugar</button>
-      <button id="btnPause" class="btn icon" title="Pausar" disabled>⏸</button>
+      <button id="btnStop" class="btn icon" title="Detener y reiniciar el intento (Espacio)" disabled>■</button>
       <button id="btnStep" class="btn icon" title="Paso a paso (.)">⏭</button>
-      <button id="btnReset" class="btn icon" title="Reiniciar el intento">↺</button>
       <button id="btnUndo" class="btn icon" title="Deshacer (Ctrl+Z)">↶</button>
       <button id="btnRedo" class="btn icon" title="Rehacer (Ctrl+Y)">↷</button>
       <span class="sep"></span>
@@ -79,22 +79,25 @@
           <li>Elegí una pieza de la paleta y hacé <b>clic</b> en el tablero para colocarla.</li>
           <li>Mientras estás en <b>edición</b>, arrastrá las piezas para moverlas. Para girar: arrastrá el <b>asa naranja</b> (cualquier ángulo, 0–360°), usá la <b>rueda</b> del mouse o <kbd>R</kbd>/<kbd>Q</kbd> (15°; con <kbd>Mayús</kbd>, 1°). Clic derecho: 90°.</li>
           <li>Presioná <b>Jugar</b> (o <kbd>Espacio</kbd>) y mirá qué pasa.</li>
-          <li>Durante la simulación podés hacer clic en <b>interruptores</b> y <b>linternas</b>.</li>
+          <li>Durante la simulación el tablero <b>no responde a clics</b>: todo se activa solo por presión, electricidad, fuego, choques o cuerdas.</li>
+          <li>El botón <b>■</b> (o <kbd>Espacio</kbd>) <b>detiene y reinicia</b> el intento conservando tus piezas.</li>
           <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> deshace, <kbd>Supr</kbd> borra la pieza seleccionada.</li>
         </ol>
       </div>
       <div class="card help">
         <div class="card-title">Piezas nuevas</div>
         <ul>
+          <li><b>Activación</b>: por <b>presión</b> (linterna, tolva, grifo, bocina, báscula), por <b>electricidad</b> (encendedor, soplete, cañón, ballesta, blaster, guillotina), por <b>cuerda</b> (interruptor, control remoto, inversor de gravedad), por <b>fuego</b> (cohete) o por <b>choque</b> (guante, caja sorpresa, tijeras).</li>
           <li>El <b>botón de presión</b> y el <b>temporizador</b> dan corriente. El <b>electroimán</b> atrae acero.</li>
-          <li>El <b>cañón</b> dispara al recibir corriente o con un clic; el <b>dispensador</b> suelta pelotas.</li>
+          <li>El <b>cañón</b> dispara al recibir corriente; el <b>dispensador</b> suelta pelotas.</li>
           <li>La <b>plataforma móvil</b> viaja en la dirección en que la gires (¡vertical = ascensor!).</li>
-          <li>El <b>cohete</b> se enciende con luz, fuego o un clic. El <b>TNT</b> es una dinamita grande.</li>
-          <li>El <b>gato</b> persigue al ratón; la <b>diana</b> se activa al golpearla con una bola.</li>
-          <li><b>Cuerdas, elástico y correa</b>: clic en el punto inicial y otro en el final (sobre una pieza para atarla). Las <b>tijeras</b>, la <b>guillotina</b>, el láser y el fuego las cortan. Dos cuerdas atadas a una <b>polea</b> forman un contrapeso.</li>
+          <li>El <b>cohete</b> se enciende con luz o fuego. El <b>TNT</b> es una dinamita grande.</li>
+          <li>El <b>gatillo atado</b> se activa un instante (y alimenta aparatos cercanos) cuando una cuerda lo tira hacia su <b>lado naranja</b>; si el otro extremo no se mueve, no hace nada.</li>
+          <li>El <b>gato</b> persigue al ratón; la <b>diana</b> se activa al golpearla con una bola. El <b>monito en bicicleta</b> cae por gravedad y pedalea al tocar el suelo.</li>
+          <li><b>Cuerdas, elástico y correa</b>: clic en el punto inicial y otro en el final (sobre una pieza para atarla). Las <b>tijeras</b> (por choque), la <b>guillotina</b> (eléctrica), el láser y el fuego las cortan. Dos cuerdas atadas a una <b>polea</b> forman un contrapeso.</li>
           <li>Podés <b>arrastrar</b> cualquier pieza de la paleta directo al tablero.</li>
-          <li><b>Arena y agua</b>: la tolva y el grifo sueltan granos y gotas (clic para abrir o cerrar). El agua hace flotar lo liviano y apaga las llamas; el tanque la contiene.</li>
-          <li>Cada <b>enchufe</b> alimenta una sola cosa. La <b>linterna</b> se enciende con su botón rojo si le cae algo encima.</li>
+          <li><b>Arena y agua</b>: la tolva y el grifo sueltan granos y gotas mientras algo pesado los presiona desde arriba. El agua hace flotar lo liviano y apaga las llamas; el tanque la contiene y la arena se asienta hacia abajo.</li>
+          <li>La <b>linterna</b> se enciende mientras una pieza dinámica la presiona desde arriba. Los <b>portales</b> encadenan lo que entra al siguiente y permiten vueltas infinitas.</li>
         </ul>
       </div>
       <div class="card help">
@@ -119,7 +122,7 @@
     <span class="dot">·</span>
     <span><b>SUPR</b> borrar</span>
     <span class="dot">·</span>
-    <span><b>ESPACIO</b> jugar / pausar</span>
+    <span><b>ESPACIO</b> jugar / detener y reiniciar</span>
     <span class="dot">·</span>
     <span><b>CTRL+Z</b> deshacer</span>
     <span class="dot">·</span>

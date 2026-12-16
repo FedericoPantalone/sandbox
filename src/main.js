@@ -26,8 +26,8 @@ import { MI } from "./js/namespace.js";
   const winNext = $('winNext');
   const levelTabs = $('levelTabs');
   const btnPlay = $('btnPlay');
-  const btnPause = $('btnPause');
-  const btnReset = $('btnReset');
+  const btnStop = $('btnStop');
+  const btnFree = $('btnFree');
   const btnUndo = $('btnUndo');
   const btnRedo = $('btnRedo');
   const btnSave = $('btnSave');
@@ -36,6 +36,7 @@ import { MI } from "./js/namespace.js";
   const palHint = $('palHint');
   const snapBox = $('snap');
   const toastEl = $('toast');
+  const PAL_COLS = 8;
   let toastTimer = null;
 
   function toast(msg) {
@@ -47,6 +48,7 @@ import { MI } from "./js/namespace.js";
   }
 
   let levelIndex = 0;
+  let freeMode = false;
   let filter = 'todas';
   let lastWinShown = null;
 
@@ -72,17 +74,16 @@ import { MI } from "./js/namespace.js";
     levelTabs.innerHTML = '';
     MI.LEVELS.forEach((lv, i) => {
       const b = document.createElement('button');
-      b.className = 'lv' + (i === levelIndex ? ' active' : '');
+      b.className = 'lv' + (!freeMode && i === levelIndex ? ' active' : '');
       b.textContent = lv.name.split(' · ')[0];
       b.title = lv.name;
       b.addEventListener('click', () => goLevel(i));
       levelTabs.appendChild(b);
     });
+    btnFree.classList.toggle('active', freeMode);
   }
 
-  function goLevel(i) {
-    levelIndex = (i + MI.LEVELS.length) % MI.LEVELS.length;
-    const lv = MI.LEVELS[levelIndex];
+  function loadGame(lv) {
     sim.loadLevel(lv);
     expandPalette();
     filter = 'todas';
@@ -94,6 +95,17 @@ import { MI } from "./js/namespace.js";
     goalText.textContent = lv.goal.text;
     palHint.textContent = lv.hint;
     updateUI();
+  }
+
+  function goLevel(i) {
+    freeMode = false;
+    levelIndex = (i + MI.LEVELS.length) % MI.LEVELS.length;
+    loadGame(MI.LEVELS[levelIndex]);
+  }
+
+  function goFree() {
+    freeMode = true;
+    loadGame(MI.FREE_LEVEL);
   }
 
   function expandPalette() {
@@ -125,34 +137,37 @@ import { MI } from "./js/namespace.js";
     });
   }
 
+  /** Ajusta las filas de la paleta para que entren todas las piezas sin scroll. */
+  function applyPaletteFit() {
+    const rows = Math.max(1, parseInt(palGrid.dataset.rows || '1', 10));
+    palGrid.classList.remove('fit');
+    palGrid.style.removeProperty('--pal-rows');
+    if (!palGrid.clientHeight) return;
+    if (rows * 32 + (rows - 1) * 3 + 8 > palGrid.clientHeight + 1) {
+      palGrid.style.setProperty('--pal-rows', String(rows));
+      palGrid.classList.add('fit');
+    }
+  }
+
   function renderPalette() {
     palGrid.innerHTML = '';
+    palGrid.classList.remove('fit');
+    palGrid.style.removeProperty('--pal-rows');
     const types = sim.palette.filter(t => {
       const c = MI.PARTS[t].cat;
       return filter === 'todas' || c === filter;
     });
-    let lastCat = null;
     types.forEach(t => {
       const def = MI.PARTS[t];
-      if (filter === 'todas' && def.cat !== lastCat) {
-        lastCat = def.cat;
-        const h = document.createElement('div');
-        h.className = 'pal-cat';
-        h.textContent = (MI.CATS.find(c => c.id === def.cat) || {}).name || def.cat;
-        palGrid.appendChild(h);
-      }
       const b = document.createElement('button');
       b.className = 'part' + (sim.pending === t ? ' active' : '');
       b.dataset.type = t;
+      b.dataset.cat = def.cat;
       b.title = def.name;
-      b.appendChild(MI.iconFor(t, 32));
-      const nm = document.createElement('span');
-      nm.className = 'nm';
-      nm.textContent = def.name;
-      b.appendChild(nm);
+      b.setAttribute('aria-label', def.name);
+      b.appendChild(MI.iconFor(t, 26));
       b.addEventListener('click', () => {
         if (b._noClick) { b._noClick = false; return; }
-        if (sim.running) sim.pause();
         sim.setPending(t);
         renderPalette();
       });
@@ -165,7 +180,6 @@ import { MI } from "./js/namespace.js";
         const move = (ev) => {
           if (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
             dragging = true;
-            if (sim.running) sim.pause();
             sim.setPending(t);
             document.body.classList.add('dragging-part');
           }
@@ -191,10 +205,14 @@ import { MI } from "./js/namespace.js";
     });
     if (!types.length) {
       const p = document.createElement('div');
-      p.className = 'pal-cat';
+      p.className = 'pal-empty';
       p.textContent = 'Sin piezas en esta categoría';
       palGrid.appendChild(p);
+      palGrid.dataset.rows = '1';
+    } else {
+      palGrid.dataset.rows = String(Math.max(1, Math.ceil(types.length / PAL_COLS)));
     }
+    applyPaletteFit();
   }
 
   /* ------------------------------- UI -------------------------------- */
@@ -208,7 +226,8 @@ import { MI } from "./js/namespace.js";
     btnPlay.textContent = sim.running ? '▶ Jugando' : '▶ Jugar';
     btnPlay.classList.toggle('running', sim.running);
     btnPlay.disabled = sim.running;
-    btnPause.disabled = !sim.running;
+    btnStop.disabled = !(sim.running || sim.finished);
+    btnStop.classList.toggle('on', sim.running);
     btnUndo.disabled = sim.undoStack.length < 2 || sim.running;
     btnRedo.disabled = !sim.redoStack.length || sim.running;
 
@@ -225,7 +244,7 @@ import { MI } from "./js/namespace.js";
       palHint.textContent = lv.hint;
     }
 
-    if (sim.finished && lastWinShown !== lv.id) {
+    if (sim.finished && !freeMode && lastWinShown !== lv.id) {
       lastWinShown = lv.id;
       showWin();
     }
@@ -350,10 +369,9 @@ import { MI } from "./js/namespace.js";
   /* ------------------------------- win ------------------------------- */
   function showWin() {
     const lv = sim.level;
+    if (!lv || lv.id === 'free' || !lv.goal || lv.goal.kind === 'none') return;
     const idx = MI.LEVELS.indexOf(lv);
-    winText.textContent = lv.goal.kind === 'none'
-      ? 'Tu invento funciona.'
-      : 'El objetivo se cumplió: ' + lv.goal.text;
+    winText.textContent = 'El objetivo se cumplió: ' + lv.goal.text;
     winNext.textContent = idx < MI.LEVELS.length - 1 ? 'Siguiente nivel →' : 'Volver al nivel 1';
     winNext.dataset.idx = String(idx < MI.LEVELS.length - 1 ? idx + 1 : 0);
     winEl.hidden = false;
@@ -370,6 +388,7 @@ import { MI } from "./js/namespace.js";
     palHint.textContent = msg;
     toast(msg);
   };
+  sim.onStop = () => { hideWin(); updateUI(); };
   sim.onChange = () => {
     updateUI();
     const active = palGrid.querySelector('.part.active');
@@ -386,9 +405,9 @@ import { MI } from "./js/namespace.js";
     if (sim.finished) { hideWin(); sim.reset(); }
     sim.start();
   });
-  btnPause.addEventListener('click', () => sim.pause());
+  btnStop.addEventListener('click', () => { hideWin(); sim.stop(); });
+  btnFree.addEventListener('click', goFree);
   $('btnStep').addEventListener('click', () => sim.stepOnce());
-  btnReset.addEventListener('click', () => { hideWin(); sim.reset(); });
   btnUndo.addEventListener('click', () => sim.undo());
   btnRedo.addEventListener('click', () => sim.redo());
   btnMute.addEventListener('click', () => {
@@ -416,7 +435,8 @@ import { MI } from "./js/namespace.js";
       const data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (!data) { palHint.textContent = 'No hay partida guardada.'; return; }
       const idx = MI.LEVELS.findIndex(l => l.id === data.level);
-      goLevel(idx >= 0 ? idx : 0);
+      if (data.level === MI.FREE_LEVEL.id || data.level === 'l4') goFree();
+      else goLevel(idx >= 0 ? idx : 0);
       sim.build(data.parts, true);
       sim.runSnapshot = null;
       hideWin();
@@ -450,7 +470,7 @@ import { MI } from "./js/namespace.js";
         const data = JSON.parse(String(reader.result));
         const parts = Array.isArray(data) ? data : data.parts;
         if (!Array.isArray(parts)) throw new Error('formato');
-        sim.pause();
+        sim.stop();
         sim.build(parts, true);
         sim.runSnapshot = null;
         hideWin();
@@ -485,9 +505,10 @@ import { MI } from "./js/namespace.js";
       if (sim.pending) { sim.pending = null; sim.ropeStart = null; sim.emit(); renderPalette(); }
     }
   });
+  window.addEventListener('resize', applyPaletteFit);
 
   /* --------------------------- arranque ------------------------------ */
   goLevel(0);
   updateUI();
 
-  window.MI_APP = { sim, goLevel };
+  window.MI_APP = { sim, goLevel, goFree, FREE_LEVEL: MI.FREE_LEVEL };

@@ -61,7 +61,7 @@ sandbox/
 │       ├── namespace.js   # Espacio de nombres compartido (window.MI)
 │       ├── definitions.js # Catálogo de piezas, categorías y colores
 │       ├── render.js      # Dibujo vectorial de todas las piezas (Canvas 2D)
-│       ├── levels.js      # Definición de los 4 niveles
+│       ├── levels.js      # Niveles (3) y Taller libre (FREE_LEVEL)
 │       ├── audio.js       # Sonidos sintéticos (Web Audio API)
 │       └── simulation.js  # Motor físico, editor y render del tablero
 ├── Sandbox.html          # Versión original monolítica (referencia)
@@ -78,7 +78,7 @@ juego se organiza en un espacio de nombres `MI` compartido entre módulos:
 |--------|----------------|
 | `definitions.js` | `PARTS`, `CATS`, `COL` |
 | `render.js` | `drawPart`, `iconFor` |
-| `levels.js` | `LEVELS`, `expandPalette` |
+| `levels.js` | `LEVELS`, `FREE_LEVEL`, `expandPalette` |
 | `simulation.js` | `Sim`, `Sound`, `WORLD`, `canRotate` |
 
 ## Controles
@@ -89,11 +89,36 @@ juego se organiza en un espacio de nombres `MI` compartido entre módulos:
 | Mover pieza | Arrastrar |
 | Rotar pieza | Asa naranja, rueda, `R`/`Q` (15°, con `Mayús` 1°) |
 | Borrar pieza | `Supr` |
-| Jugar / pausar | `Espacio` |
+| Jugar | `Espacio` o botón `▶` |
+| Detener y reiniciar (conserva tus piezas) | `Espacio` o botón `■` |
 | Paso a paso | `.` |
 | Deshacer / rehacer | `Ctrl+Z` / `Ctrl+Y` |
 | Guardar / cargar (localStorage) | Botones "Guardar" / "Cargar" |
 | Exportar / importar nivel JSON | Botones "Exportar" / "Importar" |
+| Taller libre (todas las piezas, sin objetivo) | Botón `🧰 Taller libre` |
+
+## Activación durante la simulación
+
+Durante la simulación el tablero no responde a clics: cada pieza tiene un único
+método de activación.
+
+- **Presión**: linterna, tolva, grifo, bocina y báscula reaccionan cuando algo
+  dinámico las presiona (la tolva y el grifo sueltan granos/gotas; la linterna
+  se enciende; la bocina suena; la báscula además alimenta aparatos).
+- **Electricidad**: encendedor, soplete, cañón, ballesta, blaster y guillotina
+  funcionan al recibir corriente de una fuente cercana.
+- **Cuerda (gatillo atado)**: el gatillo, el enchufe con interruptor, el control
+  remoto y el inversor de gravedad se activan cuando una cuerda los tira hacia
+  su lado activador. El gatillo queda activo un instante (~0.3 s) y alimenta
+  aparatos cercanos; si el otro extremo de la cuerda no se mueve, no hace nada.
+- **Fuego / calor**: el cohete se enciende con fuego, luz o calor.
+- **Choque**: el guante, la caja sorpresa y las tijeras se activan al chocar.
+
+Los portales encadenan cualquier cuerpo dinámico al siguiente portal de la
+cadena conservando su velocidad y permiten vueltas infinitas. El monito en
+bicicleta cae por gravedad y pedalea al tocar el suelo. La arena y el agua usan
+granos más pequeños; la arena se asienta hacia abajo y el agua hace flotar lo
+liviano.
 
 ## Licencia
 
