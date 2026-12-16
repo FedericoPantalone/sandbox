@@ -36,7 +36,6 @@ import { MI } from "./js/namespace.js";
   const palHint = $('palHint');
   const snapBox = $('snap');
   const toastEl = $('toast');
-  const PAL_COLS = 8;
   let toastTimer = null;
 
   function toast(msg) {
@@ -137,22 +136,8 @@ import { MI } from "./js/namespace.js";
     });
   }
 
-  /** Ajusta las filas de la paleta para que entren todas las piezas sin scroll. */
-  function applyPaletteFit() {
-    const rows = Math.max(1, parseInt(palGrid.dataset.rows || '1', 10));
-    palGrid.classList.remove('fit');
-    palGrid.style.removeProperty('--pal-rows');
-    if (!palGrid.clientHeight) return;
-    if (rows * 32 + (rows - 1) * 3 + 8 > palGrid.clientHeight + 1) {
-      palGrid.style.setProperty('--pal-rows', String(rows));
-      palGrid.classList.add('fit');
-    }
-  }
-
   function renderPalette() {
     palGrid.innerHTML = '';
-    palGrid.classList.remove('fit');
-    palGrid.style.removeProperty('--pal-rows');
     const types = sim.palette.filter(t => {
       const c = MI.PARTS[t].cat;
       return filter === 'todas' || c === filter;
@@ -165,7 +150,7 @@ import { MI } from "./js/namespace.js";
       b.dataset.cat = def.cat;
       b.title = def.name;
       b.setAttribute('aria-label', def.name);
-      b.appendChild(MI.iconFor(t, 26));
+      b.appendChild(MI.iconFor(t, 36));
       b.addEventListener('click', () => {
         if (b._noClick) { b._noClick = false; return; }
         sim.setPending(t);
@@ -208,11 +193,7 @@ import { MI } from "./js/namespace.js";
       p.className = 'pal-empty';
       p.textContent = 'Sin piezas en esta categoría';
       palGrid.appendChild(p);
-      palGrid.dataset.rows = '1';
-    } else {
-      palGrid.dataset.rows = String(Math.max(1, Math.ceil(types.length / PAL_COLS)));
     }
-    applyPaletteFit();
   }
 
   /* ------------------------------- UI -------------------------------- */
@@ -505,7 +486,6 @@ import { MI } from "./js/namespace.js";
       if (sim.pending) { sim.pending = null; sim.ropeStart = null; sim.emit(); renderPalette(); }
     }
   });
-  window.addEventListener('resize', applyPaletteFit);
 
   /* --------------------------- arranque ------------------------------ */
   goLevel(0);

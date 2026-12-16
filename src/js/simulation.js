@@ -788,6 +788,20 @@ import { Sound } from "./audio.js";
     this.noise(c.x, c.y, 9);
   };
 
+  Sim.prototype.fireUp = function (c) {
+    if (c.alive === false) return;
+    if ((c.state.ammo || 0) <= 0 || c.state.cool > 0) return;
+    c.state.ammo--; c.state.cool = 0.6; c.state.recoil = 1;
+    const mx = c.x + c.w / 2, my = c.y;
+    const shot = this.addPart(c.def.ammoType, mx, my, 0, {}, true);
+    shot.body.setLinearVelocity(Vec2(0, 16)); /* la tostada sale hacia arriba (y+) */
+    Sound.noise(0.25, 0.3, 900); Sound.tone(110, 0.2, 'sawtooth', 0.08, 50);
+    this.shake = Math.max(this.shake, 0.25);
+    this.spark(mx, my, '#ffb547', 14, 1.4);
+    this.spark(mx, my, '#9aa8b8', 8, 1);
+    this.noise(c.x, c.y, 9);
+  };
+
   Sim.prototype.dispense = function (d) {
     const dx = Math.cos(d.angle), dy = Math.sin(d.angle);
     const ball = this.addPart(d.def.ammoType, d.x + dx * 1.35, d.y + dy * 1.35, 0, {}, true);
@@ -1209,7 +1223,7 @@ import { Sound } from "./audio.js";
 
       if (d.toaster && st.on && st.ammo > 0) {
         st.cool -= dt;
-        if (st.cool <= 0) { this.fire(p); st.cool = 3.2; }
+        if (st.cool <= 0) { this.fireUp(p); st.cool = 3.2; }
       } else if (d.toaster) st.cool = Math.max(0, st.cool - dt);
 
       if (d.blender && st.on) {

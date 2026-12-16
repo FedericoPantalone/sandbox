@@ -115,7 +115,7 @@ import { MI } from "./namespace.js";
     temporizador: { name: 'Temporizador', cat: 'mecanismos', shape: 'box', w: 1, h: 1, source: true, timer: true },
     iman:         { name: 'Electroimán', cat: 'mecanismos', shape: 'box', w: 1.3, h: 1.2, sink: true, magnet: true },
     gatillo:      { name: 'Gatillo atado', cat: 'mecanismos', shape: 'box', w: 1.3, h: 1.1, source: true, outlet: true, tether: true, tetherSource: true },
-    canon:        { name: 'Cañón', cat: 'mecanismos', shape: 'box', w: 2, h: 1.1, sink: true, cannon: true, ammoType: 'canion', ammo: 5, speed: 22 },
+    canon:        { name: 'Cañón', cat: 'mecanismos', shape: 'box', w: 1.24, h: 1.24, sink: true, cannon: true, ammoType: 'canion', ammo: 5, speed: 30 },
     dispensador:  { name: 'Dispensador', cat: 'mecanismos', shape: 'box', w: 1.4, h: 1.4, sink: true, dispenser: true, ammoType: 'tenis', ammo: 8 },
     pendulo:      { name: 'Péndulo', cat: 'mecanismos', shape: 'pendulo', composite: true, w: 1.3, h: 4.2, icy: -1.95, dynamic: true, pivot: true, selR: 1.0, adamp: 0.02 },
     molinete:     { name: 'Molinete', cat: 'mecanismos', shape: 'cross', composite: true, r: 1.5, w: 3, h: 3, dynamic: true, pivot: true, adamp: 0.15 },
