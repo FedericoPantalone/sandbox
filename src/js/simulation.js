@@ -799,7 +799,7 @@ import { Sound } from "./audio.js";
       if (st.ring > 0) st.ring = Math.max(0, st.ring - dt * 1.2);
 
       if (d.mover) {
-        const om = 1.2, ph0 = st.phase;
+        const om = 1.2;
         if (st.on) st.phase += dt * om;
         const ax = Math.cos(p.angle), ay = Math.sin(p.angle);
         const off = d.range * Math.sin(st.phase);
@@ -1162,7 +1162,6 @@ import { Sound } from "./audio.js";
 
   /* ---------- máquinas de la lista ampliada ---------- */
   Sim.prototype.updateMore = function (dt) {
-    const tvs = this.parts.filter(q => q.def.tv && q.state.on);
     for (const p of this.parts.slice()) {
       if (!p.alive) continue;
       const d = p.def, st = p.state;
@@ -1417,13 +1416,12 @@ import { Sound } from "./audio.js";
       }
       if (any) { ctx.fillStyle = cols[ci]; ctx.fill(); }
     }
-    let hasW = false;
     const pass = (k, col) => {
       ctx.beginPath();
       for (const g of gs) {
         if (g.kind !== 'water') continue;
         const p = g.b.getPosition(), rr = g.r * k;
-        ctx.moveTo(p.x + rr, p.y); ctx.arc(p.x, p.y, rr, 0, TAU); hasW = true;
+        ctx.moveTo(p.x + rr, p.y); ctx.arc(p.x, p.y, rr, 0, TAU);
       }
       ctx.fillStyle = col; ctx.fill();
     };

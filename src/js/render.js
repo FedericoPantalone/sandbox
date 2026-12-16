@@ -349,29 +349,7 @@ import { TAU, CATS, COL, DEFS } from "./definitions.js";
     ctx.fillStyle = powered ? '#5fd3a8' : '#485564'; ctx.fill();
   }
 
-  function drawOutlet(ctx, p, on) {
-    plate(ctx, p.w, p.h, '#cfd7e1', '#f0f4f9');
-    ctx.fillStyle = '#2b3543';
-    ctx.beginPath(); ctx.arc(-0.16, 0.08, 0.075, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(0.16, 0.08, 0.075, 0, TAU); ctx.fill();
-    ctx.fillRect(-0.12, -0.28, 0.24, 0.16);
-    ctx.beginPath(); ctx.arc(0, -0.02, 0.04, 0, TAU);
-    ctx.fillStyle = on ? '#5fd3a8' : '#8794a4'; ctx.fill();
-  }
 
-  function drawSwitch(ctx, p, on) {
-    plate(ctx, p.w, p.h, '#cfd7e1', '#eef3f9');
-    ctx.fillStyle = '#39485a';
-    rr(ctx, 0.42, 0.58, 0.08);
-    ctx.save(); ctx.translate(0, 0);
-    ctx.fillStyle = '#2b3543';
-    ctx.beginPath();
-    ctx.moveTo(-0.1, on ? 0.2 : -0.2); ctx.lineTo(0.1, on ? 0.24 : -0.16); ctx.lineTo(0.1, on ? 0.05 : -0.35); ctx.lineTo(-0.1, on ? 0.01 : -0.29);
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
-    ctx.beginPath(); ctx.arc(-p.w / 2 + 0.18, p.h / 2 - 0.18, 0.065, 0, TAU);
-    ctx.fillStyle = on ? '#5fd3a8' : '#8a97a6'; ctx.fill();
-  }
 
   function drawLaser(ctx, p, on, color) {
     drawMaterial(ctx, p.w, p.h, 'motor');
@@ -500,16 +478,6 @@ import { TAU, CATS, COL, DEFS } from "./definitions.js";
     }
   }
 
-  function drawFlashlight(ctx, p, on) {
-    plate(ctx, p.w, p.h, '#3f4d3f', '#6d8060');
-    ctx.beginPath(); ctx.arc(p.w / 2 - 0.16, 0, 0.24, -1.57, 1.57);
-    ctx.fillStyle = on ? '#ffe9a8' : '#8a9478'; ctx.fill();
-    ctx.strokeStyle = 'rgba(20,28,20,.6)'; ctx.lineWidth = 0.05; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.18)';
-    ctx.fillRect(-p.w / 2 + 0.12, -p.h / 2 + 0.1, 0.3, 0.1);
-    ctx.beginPath(); ctx.arc(-p.w / 2 + 0.24, -0.1, 0.06, 0, TAU);
-    ctx.fillStyle = on ? '#5fd3a8' : '#54604a'; ctx.fill();
-  }
 
   function drawLens(ctx, p, t, hot) {
     ctx.strokeStyle = '#c9d6e4'; ctx.lineWidth = 0.11;
@@ -558,27 +526,6 @@ import { TAU, CATS, COL, DEFS } from "./definitions.js";
   }
 
   /* ---------------------------- seres ------------------------------- */
-  function drawMel(ctx, p, t) {
-    const walk = p.npcMoving ? Math.sin(t * 12) : 0;
-    const dir = p.dir >= 0 ? 1 : -1;
-    ctx.save();
-    ctx.scale(dir, 1);
-    ctx.fillStyle = '#2f3540';
-    ctx.beginPath(); ctx.ellipse(-0.08, -0.58 + walk * 0.04, 0.2, 0.09, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0.3, -0.58 - walk * 0.04, 0.22, 0.09, 0, 0, TAU); ctx.fill();
-    const g = ctx.createLinearGradient(0, 0.6, 0, -0.65);
-    g.addColorStop(0, '#d8c257'); g.addColorStop(1, '#a08a33');
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 0.4, 0.62, 0.05, 0, TAU);
-    ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = 'rgba(30,26,10,.55)'; ctx.lineWidth = 0.05; ctx.stroke();
-    ctx.fillStyle = '#e6d98d';
-    ctx.beginPath(); ctx.ellipse(0.14, -0.14, 0.2, 0.26, -0.2, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(0.3, 0.16, 0.09, 0, TAU); ctx.fillStyle = '#1a1a14'; ctx.fill();
-    ctx.beginPath(); ctx.arc(0.33, 0.19, 0.03, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
-    ctx.beginPath(); ctx.arc(0.33, 0.44, 0.06, 0, TAU); ctx.fillStyle = '#c98f7a'; ctx.fill();
-    ctx.restore();
-  }
 
   function drawHouse(ctx, p, glow) {
     const w = p.w, h = p.h;
@@ -614,23 +561,6 @@ import { TAU, CATS, COL, DEFS } from "./definitions.js";
     }
   }
 
-  function drawMouse(ctx, p, t) {
-    ctx.save();
-    ctx.scale(p.dir >= 0 ? 1 : -1, 1);
-    ctx.fillStyle = 'rgba(200,210,220,.55)';
-    ctx.beginPath();
-    ctx.moveTo(-0.35, 0);
-    ctx.bezierCurveTo(-0.9, 0.1, -0.95, -0.5, -1.15, -0.55);
-    ctx.strokeStyle = 'rgba(200,210,220,.6)'; ctx.lineWidth = 0.06; ctx.stroke();
-    ctx.fillStyle = '#9aa6b4';
-    ctx.beginPath(); ctx.ellipse(0, 0, 0.35, 0.28, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0.3, 0.05, 0.2, 0.18, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(0.16, 0.27, 0.14, 0, TAU); ctx.fillStyle = '#b8c3cf'; ctx.fill();
-    ctx.beginPath(); ctx.arc(0.16, 0.27, 0.09, 0, TAU); ctx.fillStyle = '#e2a1b0'; ctx.fill();
-    ctx.beginPath(); ctx.arc(0.42, 0.1, 0.05, 0, TAU); ctx.fillStyle = '#141a22'; ctx.fill();
-    ctx.beginPath(); ctx.arc(0.5, 0.04, 0.035, 0, TAU); ctx.fillStyle = '#e2a1b0'; ctx.fill();
-    ctx.restore();
-  }
 
   function drawCheese(ctx, p, t) {
     const w = p.w, h = p.h;
@@ -932,32 +862,6 @@ import { TAU, CATS, COL, DEFS } from "./definitions.js";
     }
   }
 
-  function drawCat(ctx, p, t) {
-    const mv = p.npcMoving ? 1 : 0, dir = p.dir >= 0 ? 1 : -1;
-    ctx.save(); ctx.scale(dir, 1);
-    ctx.strokeStyle = '#d58a3a'; ctx.lineWidth = 0.12; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-0.5, -0.02); ctx.bezierCurveTo(-0.85, 0.05, -0.8, 0.45, -0.55 + Math.sin(t * 6) * 0.05, 0.5); ctx.stroke();
-    ctx.fillStyle = '#b9722d';
-    [[-0.32, 0], [-0.12, Math.PI], [0.2, 0], [0.38, Math.PI]].forEach(([x, ph]) => {
-      ctx.fillRect(x - 0.05 + Math.sin(t * 14 + ph) * 0.1 * mv, -0.43, 0.11, 0.22);
-    });
-    ctx.fillStyle = '#e29a48';
-    ctx.beginPath(); ctx.ellipse(-0.02, -0.08, 0.5, 0.28, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(120,60,10,.45)'; ctx.lineWidth = 0.05;
-    [-0.25, -0.05, 0.15].forEach(x => { ctx.beginPath(); ctx.moveTo(x, 0.1); ctx.lineTo(x + 0.04, -0.05); ctx.stroke(); });
-    ctx.fillStyle = '#e29a48';
-    ctx.beginPath(); ctx.arc(0.48, 0.1, 0.25, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(0.3, 0.27); ctx.lineTo(0.34, 0.5); ctx.lineTo(0.5, 0.33); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(0.52, 0.33); ctx.lineTo(0.66, 0.46); ctx.lineTo(0.7, 0.2); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#1a2230'; ctx.beginPath(); ctx.arc(0.56, 0.15, 0.04, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#e58a9b'; ctx.beginPath(); ctx.arc(0.7, 0.08, 0.04, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(240,240,240,.7)'; ctx.lineWidth = 0.02;
-    [[0.1, 0.04], [0.04, -0.04]].forEach(([a, b]) => {
-      ctx.beginPath(); ctx.moveTo(0.68, 0.06); ctx.lineTo(0.68 + 0.3, 0.06 + a); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0.68, 0.04); ctx.lineTo(0.68 + 0.3, 0.04 + b); ctx.stroke();
-    });
-    ctx.restore();
-  }
 
   function drawBell(ctx, p, ring) {
     ctx.save(); ctx.translate(0, 0.5); ctx.rotate(Math.sin(ring * 30) * ring * 0.4); ctx.translate(0, -0.5);
@@ -1348,67 +1252,6 @@ import { TAU, CATS, COL, DEFS } from "./definitions.js";
     ctx.fillStyle = '#ffd766'; ctx.fillRect(0.55, 0.45, 0.08, 0.4);
   }
 
-  function drawGator(ctx, p, t, chomp) {
-    const open = chomp > 0 ? 0.35 : 0.08 + Math.sin(t * 2) * 0.03;
-    ctx.fillStyle = '#4f8a3c';
-    ctx.beginPath(); ctx.moveTo(-1.3, -0.1); ctx.lineTo(-1.3, 0.15); ctx.quadraticCurveTo(-0.5, 0.45, 0.2, 0.35); ctx.lineTo(1.3, 0.22); ctx.lineTo(1.3, 0.05 + open * 0.3); ctx.lineTo(0.2, 0.05 + open * 0.3); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-1.3, -0.1); ctx.lineTo(1.3, -0.05 - open); ctx.lineTo(1.3, -0.22 - open); ctx.lineTo(0.2, -0.35 - open * 0.8); ctx.quadraticCurveTo(-0.6, -0.4, -1.3, -0.1); ctx.fill();
-    ctx.fillStyle = '#e8edf3';
-    for (let x = 0.3; x < 1.3; x += 0.2) { ctx.beginPath(); ctx.moveTo(x, 0.05 + open * 0.3); ctx.lineTo(x + 0.06, 0.18 + open * 0.3); ctx.lineTo(x + 0.12, 0.05 + open * 0.3); ctx.fill(); }
-    circ(ctx, 0.35, -0.3 - open * 0.6, 0.09, '#ffd766'); circ(ctx, 0.35, -0.3 - open * 0.6, 0.04, '#111');
-    ctx.fillStyle = '#3f7230'; ctx.beginPath(); ctx.moveTo(-1.3, -0.1); ctx.lineTo(-1.9 - 0, -0.35); ctx.lineTo(-1.3, 0.1); ctx.fill();
-  }
-  function drawWheelMouse(ctx, p, spin, running) {
-    circ(ctx, 0, 0, 1.0, 'rgba(30,40,55,.5)', '#8798ab', 0.09);
-    ctx.save(); ctx.rotate(spin);
-    ctx.strokeStyle = '#8798ab'; ctx.lineWidth = 0.05;
-    for (let i = 0; i < 8; i++) { ctx.save(); ctx.rotate(i * TAU / 8); ctx.beginPath(); ctx.moveTo(0, 0.12); ctx.lineTo(0, 1.0); ctx.stroke(); ctx.restore(); }
-    ctx.restore();
-    circ(ctx, 0, 0, 0.1, '#d7e2ee');
-    ctx.save(); ctx.translate(0, -0.78);
-    ctx.fillStyle = '#9aa6b4'; ctx.beginPath(); ctx.ellipse(0, 0.1, 0.22, 0.14, 0, 0, TAU); ctx.fill();
-    circ(ctx, 0.17, 0.15, 0.08, '#9aa6b4'); circ(ctx, 0.21, 0.17, 0.02, '#111');
-    ctx.fillStyle = '#9aa6b4'; ctx.fillRect(-0.12 + Math.sin(spin * 6) * 0.05, -0.05, 0.05, 0.1);
-    ctx.restore();
-    ctx.fillStyle = '#4d5b6e'; ctx.fillRect(-1.1, -1.1, 0.12, 2.2 * 0); ctx.fillRect(-1.1, -1.1, 2.2, 0.1 * 0);
-    ctx.fillStyle = '#3b4a5c'; ctx.fillRect(-1.05, -1.1, 2.1, 0.1);
-  }
-  function drawMonkey(ctx, p, spin, on) {
-    [-0.55, 0.55].forEach(x => {
-      circ(ctx, x, -0.35, 0.42, null, '#c9d4de', 0.07);
-      ctx.save(); ctx.translate(x, -0.35); ctx.rotate(-spin);
-      ctx.strokeStyle = 'rgba(201,212,222,.7)'; ctx.lineWidth = 0.03;
-      for (let i = 0; i < 4; i++) { ctx.save(); ctx.rotate(i * Math.PI / 4); ctx.beginPath(); ctx.moveTo(-0.4, 0); ctx.lineTo(0.4, 0); ctx.stroke(); ctx.restore(); }
-      ctx.restore();
-    });
-    ctx.strokeStyle = '#c0394d'; ctx.lineWidth = 0.07;
-    ctx.beginPath(); ctx.moveTo(-0.55, -0.35); ctx.lineTo(-0.1, 0.1); ctx.lineTo(0.55, -0.35); ctx.moveTo(-0.1, 0.1); ctx.lineTo(-0.15, 0.35); ctx.stroke();
-    ctx.fillStyle = '#8c5d22'; ctx.beginPath(); ctx.ellipse(-0.1, 0.35, 0.22, 0.28, 0.2, 0, TAU); ctx.fill();
-    circ(ctx, 0, 0.75, 0.22, '#8c5d22'); circ(ctx, 0.08, 0.72, 0.13, '#e8c79a'); circ(ctx, 0.12, 0.76, 0.03, '#111');
-    circ(ctx, -0.12, 0.85, 0.1, '#8c5d22');
-    ctx.strokeStyle = '#8c5d22'; ctx.lineWidth = 0.08; ctx.lineCap = 'round';
-    const k = Math.sin(spin * 3) * 0.12;
-    ctx.beginPath(); ctx.moveTo(-0.1, 0.25); ctx.lineTo(0.15 + k, -0.1); ctx.lineTo(0.5, -0.3 + k); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-0.1, 0.25); ctx.lineTo(-0.2 - k, -0.12); ctx.lineTo(-0.1 - k, -0.34); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-0.15, 0.5); ctx.quadraticCurveTo(-0.7, 0.3, -0.6, 0.8); ctx.stroke();
-    led(ctx, 0.85, 0.65, on);
-  }
-  function drawBat(ctx, p, t, fly) {
-    const fl = fly ? Math.sin(t * 22) * 0.55 : 0.05;
-    ctx.save(); if (!fly) ctx.scale(1, -1);
-    ctx.fillStyle = '#3b2f4a';
-    [-1, 1].forEach(s => {
-      ctx.save(); ctx.scale(s, 1);
-      ctx.beginPath(); ctx.moveTo(0.1, 0.05); ctx.quadraticCurveTo(0.5, 0.3 + fl, 0.8, 0.05 + fl * 0.6);
-      ctx.quadraticCurveTo(0.65, -0.05, 0.55, -0.1); ctx.quadraticCurveTo(0.4, 0.0, 0.3, -0.12); ctx.quadraticCurveTo(0.2, -0.05, 0.1, -0.15); ctx.closePath(); ctx.fill();
-      ctx.restore();
-    });
-    ctx.beginPath(); ctx.ellipse(0, -0.02, 0.16, 0.24, 0, 0, TAU); ctx.fill();
-    circ(ctx, 0, 0.2, 0.14, '#4d3d62');
-    ctx.beginPath(); ctx.moveTo(-0.12, 0.3); ctx.lineTo(-0.1, 0.45); ctx.lineTo(-0.02, 0.32); ctx.moveTo(0.12, 0.3); ctx.lineTo(0.1, 0.45); ctx.lineTo(0.02, 0.32); ctx.fill();
-    circ(ctx, -0.05, 0.22, 0.025, fly ? '#ffd766' : '#111'); circ(ctx, 0.05, 0.22, 0.025, fly ? '#ffd766' : '#111');
-    ctx.restore();
-  }
 
   function drawBanana(ctx, p) {
     ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.moveTo(-0.55, -0.1); ctx.quadraticCurveTo(0, 0.28, 0.55, -0.1); ctx.quadraticCurveTo(0, 0.02, -0.55, -0.1); ctx.fill();
@@ -1555,7 +1398,7 @@ import { TAU, CATS, COL, DEFS } from "./definitions.js";
   }
 
   function drawMouse2(ctx, p, t) {
-    const st = p.state || {}, mv = p.npcMoving ? 1 : 0, dir = p.dir >= 0 ? 1 : -1, ph = t * 16;
+    const mv = p.npcMoving ? 1 : 0, dir = p.dir >= 0 ? 1 : -1, ph = t * 16;
     ctx.save(); ctx.scale(dir, 1); ctx.lineCap = 'round';
     ctx.translate(0, Math.abs(Math.sin(ph)) * 0.03 * mv - 0.04);
     ctx.strokeStyle = '#d9a3b0'; ctx.lineWidth = 0.07;
