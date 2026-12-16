@@ -1,0 +1,31 @@
+{
+  "name": "sandbox",
+  "version": "1.0.0",
+  "description": "Sandbox — taller de inventos: juego de puzzles físicos 2D con editor",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src --ext .js",
+    "format": "prettier --write \"src/**/*.{js,css,html}\""
+  },
+  "keywords": [
+    "physics",
+    "game",
+    "sandbox",
+    "planck",
+    "box2d"
+  ],
+  "author": "Federico Pantalone",
+  "license": "MIT",
+  "dependencies": {
+    "planck": "^1.5.1"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0",
+    "eslint": "^9.9.0",
+    "prettier": "^3.3.0",
+    "globals": "^15.9.0"
+  }
+}

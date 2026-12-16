@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Sandbox — taller de inventos</title>
+  <meta name="description" content="Juego de puzzles físicos 2D con editor: bolas, rampas, engranajes, láseres y seres que caminan. Todo original.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1620'/%3E%3Ccircle cx='11' cy='12' r='5' fill='%23ffb547'/%3E%3Cpath d='M4 25h24' stroke='%235fd3a8' stroke-width='3'/%3E%3Ccircle cx='23' cy='19' r='3' fill='%236ba8ff'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo">SAND<span>BOX</span></div>
+      <div class="tagline">física de juguete · taller de inventos</div>
+    </div>
+    <nav class="levels" id="levelTabs" aria-label="Niveles"></nav>
+    <div class="tools">
+      <button id="btnPlay" class="btn primary" title="Iniciar simulación (Espacio)">▶ Jugar</button>
+      <button id="btnPause" class="btn icon" title="Pausar" disabled>⏸</button>
+      <button id="btnStep" class="btn icon" title="Paso a paso (.)">⏭</button>
+      <button id="btnReset" class="btn icon" title="Reiniciar el intento">↺</button>
+      <button id="btnUndo" class="btn icon" title="Deshacer (Ctrl+Z)">↶</button>
+      <button id="btnRedo" class="btn icon" title="Rehacer (Ctrl+Y)">↷</button>
+      <span class="sep"></span>
+      <button id="btnSave" class="btn" title="Guardar en este navegador">Guardar</button>
+      <button id="btnLoad" class="btn" title="Cargar partida guardada">Cargar</button>
+      <button id="btnSide" class="btn icon" title="Mostrar / ocultar el panel derecho">▥</button>
+      <button id="btnMute" class="btn icon" title="Sonido">🔊</button>
+    </div>
+  </header>
+
+  <main class="app">
+    <aside class="palette">
+      <div class="pal-head">
+        <span>PIEZAS</span>
+        <label class="snap" title="Ajustar a la rejilla al mover"><input type="checkbox" id="snap" checked> rejilla</label>
+      </div>
+      <div class="chips" id="catBar"></div>
+      <div class="pal-grid" id="palGrid"></div>
+      <div class="pal-foot">
+        <p id="palHint">Elegí una pieza y hacé clic en el tablero.</p>
+        <div class="row">
+          <button id="btnExport" class="mini" title="Descargar el nivel como JSON">Exportar</button>
+          <button id="btnImport" class="mini" title="Abrir un nivel JSON">Importar</button>
+          <button id="btnClear" class="mini danger" title="Quitar las piezas agregadas">Limpiar</button>
+          <input type="file" id="fileImport" accept="application/json,.json" hidden>
+        </div>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="board-wrap">
+        <canvas id="board" aria-label="Tablero de juego"></canvas>
+        <div class="hud">
+          <div class="goal"><span>OBJETIVO</span><b id="goalText">Meté una bola en el cubo.</b></div>
+          <div class="status" id="status">✎ EDICIÓN</div>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <div class="win" id="win" hidden>
+          <div class="win-card">
+            <div class="win-badge">✓</div>
+            <h2>¡Máquina lograda!</h2>
+            <p id="winText"></p>
+            <div class="row">
+              <button id="winNext" class="btn primary">Siguiente nivel →</button>
+              <button id="winAgain" class="btn">Repetir</button>
+              <button id="winClose" class="btn ghost">Seguir mirando</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card" id="selCard"></div>
+      <div class="card help">
+        <div class="card-title">Cómo se juega</div>
+        <ol>
+          <li>Elegí una pieza de la paleta y hacé <b>clic</b> en el tablero para colocarla.</li>
+          <li>Mientras estás en <b>edición</b>, arrastrá las piezas para moverlas. Para girar: arrastrá el <b>asa naranja</b> (cualquier ángulo, 0–360°), usá la <b>rueda</b> del mouse o <kbd>R</kbd>/<kbd>Q</kbd> (15°; con <kbd>Mayús</kbd>, 1°). Clic derecho: 90°.</li>
+          <li>Presioná <b>Jugar</b> (o <kbd>Espacio</kbd>) y mirá qué pasa.</li>
+          <li>Durante la simulación podés hacer clic en <b>interruptores</b> y <b>linternas</b>.</li>
+          <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> deshace, <kbd>Supr</kbd> borra la pieza seleccionada.</li>
+        </ol>
+      </div>
+      <div class="card help">
+        <div class="card-title">Piezas nuevas</div>
+        <ul>
+          <li>El <b>botón de presión</b> y el <b>temporizador</b> dan corriente. El <b>electroimán</b> atrae acero.</li>
+          <li>El <b>cañón</b> dispara al recibir corriente o con un clic; el <b>dispensador</b> suelta pelotas.</li>
+          <li>La <b>plataforma móvil</b> viaja en la dirección en que la gires (¡vertical = ascensor!).</li>
+          <li>El <b>cohete</b> se enciende con luz, fuego o un clic. El <b>TNT</b> es una dinamita grande.</li>
+          <li>El <b>gato</b> persigue al ratón; la <b>diana</b> se activa al golpearla con una bola.</li>
+          <li><b>Cuerdas, elástico y correa</b>: clic en el punto inicial y otro en el final (sobre una pieza para atarla). Las <b>tijeras</b>, la <b>guillotina</b>, el láser y el fuego las cortan. Dos cuerdas atadas a una <b>polea</b> forman un contrapeso.</li>
+          <li>Podés <b>arrastrar</b> cualquier pieza de la paleta directo al tablero.</li>
+          <li><b>Arena y agua</b>: la tolva y el grifo sueltan granos y gotas (clic para abrir o cerrar). El agua hace flotar lo liviano y apaga las llamas; el tanque la contiene.</li>
+          <li>Cada <b>enchufe</b> alimenta una sola cosa. La <b>linterna</b> se enciende con su botón rojo si le cae algo encima.</li>
+        </ul>
+      </div>
+      <div class="card help">
+        <div class="card-title">Cables y energía</div>
+        <ul>
+          <li>Los aparatos toman corriente de un <b>enchufe</b> o un <b>interruptor</b> cercano (hasta 13 unidades).</li>
+          <li>El <b>motor</b> hace girar engranajes cercanos; los engranajes se transmiten entre sí.</li>
+          <li>La <b>linterna</b> y el <b>láser</b> encienden velas y dinamita. La <b>lupa</b> concentra la luz.</li>
+          <li>El <b>detector</b> se activa con el haz y también alimenta aparatos.</li>
+          <li>La <b>cinta</b> y el <b>ventilador</b> también necesitan corriente.</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="bar">
+    <span><b>CLIC</b> colocar / seleccionar</span>
+    <span class="dot">·</span>
+    <span><b>ARRASTRAR</b> mover</span>
+    <span class="dot">·</span>
+    <span><b>ASA / RUEDA / R·Q</b> rotar 0–360°</span>
+    <span class="dot">·</span>
+    <span><b>SUPR</b> borrar</span>
+    <span class="dot">·</span>
+    <span><b>ESPACIO</b> jugar / pausar</span>
+    <span class="dot">·</span>
+    <span><b>CTRL+Z</b> deshacer</span>
+    <span class="dot">·</span>
+    <span>Sin recursos del juego original · <a href="spec.html" style="color:#93a3b8">ver la especificación</a></span>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
