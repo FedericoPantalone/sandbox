@@ -1,8 +1,20 @@
 # Sandbox — taller de inventos
 
+> ## 🎮 [JUGAR AHORA EN GITHUB PAGES](https://federicopantalone.github.io/sandbox/)
+>
+> Abrí el juego directamente en el navegador, sin instalar nada.
+
 Juego de puzzles físicos 2D con editor. Armá máquinas con bolas, rampas,
 engranajes, láseres, cuerdas y seres que caminan. Todo el arte es vectorial
 y original, sin recursos externos.
+
+## Ejecutar directamente desde GitHub
+
+La versión publicada se actualiza automáticamente en cada push a `main`:
+
+**https://federicopantalone.github.io/sandbox/**
+
+El flujo `.github/workflows/deploy.yml` compila el proyecto con Vite y publica `dist/` en GitHub Pages. Si querés probar el juego sin clonar el repo, usá ese link.
 
 ## Requisitos
 
